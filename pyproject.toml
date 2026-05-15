@@ -1,0 +1,21 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "oci-mcp-server"
+version = "0.1.0"
+description = "MCP server for Oracle Cloud Infrastructure — query compute, networking, storage, and OKE via natural language"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "mcp[cli]>=1.0.0",
+    "oci>=2.126.0",
+]
+
+[project.scripts]
+oci-mcp-server = "server:mcp.run"
+
+[tool.hatch.build.targets.wheel]
+packages = ["tools"]
