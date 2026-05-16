@@ -3,6 +3,18 @@ from typing import Optional
 from .base import make_container_engine_client
 
 
+def _node_count(np) -> str:
+    """Return the configured size of a node pool, handling both modern and legacy configs."""
+    details = getattr(np, "node_config_details", None)
+    if details is not None and getattr(details, "size", None) is not None:
+        return str(details.size)
+    qps = getattr(np, "quantity_per_subnet", None)
+    subnet_ids = getattr(np, "subnet_ids", None)
+    if qps and subnet_ids:
+        return str(qps * len(subnet_ids))
+    return "N/A"
+
+
 def register_tools(mcp) -> None:
 
     @mcp.tool()
@@ -49,13 +61,9 @@ def register_tools(mcp) -> None:
         if node_pools:
             result += "\n\nNode Pools:"
             for np in node_pools:
-                node_count = (
-                    np.quantity_per_subnet * len(np.subnet_ids)
-                    if np.subnet_ids else "N/A"
-                )
                 result += (
                     f"\n  - {np.name}"
-                    f"\n      Shape: {np.node_shape}  |  K8s: {np.kubernetes_version}  |  Nodes: {node_count}"
+                    f"\n      Shape: {np.node_shape}  |  K8s: {np.kubernetes_version}  |  Nodes: {_node_count(np)}"
                     f"\n      OCID: {np.id}"
                 )
         return result
@@ -80,7 +88,7 @@ def register_tools(mcp) -> None:
         if not active:
             return "No node pools found."
         lines = [
-            f"  {p.name}\n    Shape: {p.node_shape}  |  K8s: {p.kubernetes_version}  |  State: {p.lifecycle_state}\n    OCID: {p.id}"
+            f"  {p.name}\n    Shape: {p.node_shape}  |  K8s: {p.kubernetes_version}  |  Nodes: {_node_count(p)}  |  State: {p.lifecycle_state}\n    OCID: {p.id}"
             for p in active
         ]
         return f"Node Pools ({len(active)}):\n\n" + "\n\n".join(lines)
